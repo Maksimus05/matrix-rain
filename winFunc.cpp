@@ -3,6 +3,7 @@
 #include <ncurses.h>
 #include <cstdlib>
 #include <ctime>
+#include <iostream> // для метода clearConsole
 
 namespace {
 bool g_cursesInitialised = false;
@@ -24,9 +25,6 @@ void ensureCurses() {
 	}
 
 	initscr();
-	cbreak();
-	echo();
-	keypad(stdscr, TRUE);
 
 	if (has_colors()) {
 		start_color();
@@ -70,12 +68,6 @@ bool winFunc::changeCursor() {
 	return curs_set(0) != ERR;
 }
 
-void winFunc::cleanConsole() {
-	ensureCurses();
-	erase();
-	refresh();
-}
-
 void winFunc::GotoXY(int x, int y) {
 	ensureCurses();
 	move(y, x);
@@ -100,6 +92,13 @@ void winFunc::setColor(int colour) {
 		return;
 	}
 	attron(COLOR_PAIR(colour));
+}
+
+void winFunc::clearConsole() {
+	for (int i = 0; i < 100; ++i) {
+		std::cout << "\n";
+	}
+	std::cout << std::flush;
 }
 
 winFunc::~winFunc() = default;

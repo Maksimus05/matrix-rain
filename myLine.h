@@ -1,5 +1,6 @@
 #ifndef define
 #include <chrono>
+#include <utility>
 #endif // !define
 
 
@@ -18,10 +19,12 @@ private:
 	int colour;
 	chrono::steady_clock::time_point moveTime;
 	chrono::steady_clock::time_point spawnTime;
-	chrono::steady_clock::time_point lastColorChangeTime;
 private:
 	void redrawAllSymbols();
 public:
-	bool moveLine(chrono::steady_clock::time_point currentT);
+	bool moveLine(chrono::steady_clock::time_point currentT, bool& moved);
+	bool shorten();
+	std::pair<int, int> getHeadPosition() const;
+	bool isEmpty() const;
 	myLine(int width, int positionY, int length, double velocity, bool epilepsy, chrono::steady_clock::time_point spawnTime);
 };

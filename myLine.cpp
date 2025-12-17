@@ -12,17 +12,13 @@
 void myLine::redrawAllSymbols() {
 	winFunc functional;
 	symbol symb;
-	
-	// Перерисовываем все видимые символы линии новым цветом
-	// Линия идет от positionX до positionX + length - 1
+
 	int startX = positionX;
 	int endX = positionX + length;
-	
-	// Ограничиваем границы видимой области экрана
+
 	if (startX < 0) startX = 0;
 	if (endX > csWidth + 1) endX = csWidth + 1;
-	
-	// Перерисовываем каждый символ линии
+
 	for (int x = startX; x < endX; x++) {
 		if (x >= 0 && x <= csWidth) {
 			functional.setColor(this->colour);
@@ -31,21 +27,14 @@ void myLine::redrawAllSymbols() {
 	}
 }
 
-bool myLine::moveLine(chrono::steady_clock::time_point currentT) {
+bool myLine::moveLine(chrono::steady_clock::time_point currentT, bool& moved) {
 	symbol symb;
-	
-	// Проверяем, нужно ли менять цвет в режиме эпилепсии (каждые 300-500 мс)
-	if (epilepsy) {
-		auto colorTimeDiff = chrono::duration_cast<chrono::milliseconds>(currentT - this->lastColorChangeTime);
-		if (colorTimeDiff.count() >= 400) { // Меняем цвет каждые 400 мс
-			winFunc functional;
-			this->colour = functional.generateColor(true);
-			this->lastColorChangeTime = currentT;
-			// Перерисовываем все символы линии новым цветом
-			redrawAllSymbols();
-		}
+	moved = false;
+
+	if (this->length <= 0) {
+		return false;
 	}
-	
+
 	auto timeDiff = chrono::duration_cast<chrono::milliseconds>(currentT - this->moveTime);
 	if (timeDiff.count() < (this->velocity)) {
 		return true;
@@ -53,6 +42,7 @@ bool myLine::moveLine(chrono::steady_clock::time_point currentT) {
 	else {
 		winFunc functional;
 		this->moveTime = currentT;
+		moved = true;
 		if (positionX > csWidth - length) {
 			functional.setColor(this->colour);
 			symb.printSymbol(positionX, positionY);
@@ -78,8 +68,6 @@ bool myLine::moveLine(chrono::steady_clock::time_point currentT) {
 	}
 }
 
-
-
 myLine::myLine(int width, int positionY, int length, double velocity, bool epilepsy, chrono::steady_clock::time_point spawnTime) {
 	winFunc functional;
 	this->csWidth = width - 1;
@@ -91,5 +79,25 @@ myLine::myLine(int width, int positionY, int length, double velocity, bool epile
 	this->epilepsy = epilepsy;
 	this->colour = functional.generateColor(this->epilepsy);
 	this->moveTime = spawnTime - chrono::milliseconds(static_cast<int>(this->velocity));
-	this->lastColorChangeTime = spawnTime;
+}
+
+bool myLine::shorten() {
+	if (length <= 0) {
+		return true;
+	}
+	symbol symb;
+	int tailX = positionX + length;
+	if (tailX >= 0 && tailX <= csWidth) {
+		symb.deleteSymbol(tailX, positionY);
+	}
+	length--;
+	return length <= 0;
+}
+
+std::pair<int, int> myLine::getHeadPosition() const {
+	return { positionX + 1, positionY };
+}
+
+bool myLine::isEmpty() const {
+	return length <= 0;
 }

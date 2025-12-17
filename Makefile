@@ -1,8 +1,8 @@
 CXX = g++
 CXXFLAGS = -Wall -Wextra -std=c++11
 LDFLAGS = -lncurses
-TARGET = lab1
-SOURCES = main.cpp app_manager.cpp myLine.cpp symbol.cpp winFunc.cpp
+TARGET = lab3
+SOURCES = main.cpp app_manager.cpp myLine.cpp symbol.cpp winFunc.cpp input_utils.cpp explosion.cpp
 OBJECTS = $(SOURCES:.cpp=.o)
 
 .PHONY: all clean install-deps
@@ -21,4 +21,3 @@ clean:
 install-deps:
 	sudo apt-get update
 	sudo apt-get install -y libncurses5-dev libncursesw5-dev
-

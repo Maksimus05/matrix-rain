@@ -1,15 +1,19 @@
 #include "app_manager.h"
 #include "myLine.h"
+#include "explosion.h"
 #include "winFunc.h"
+#include "input_utils.h"
 
 #ifndef define
 #include <iostream>
+#include <string>
+#include <algorithm>
 #include <stdlib.h>
 #include <time.h>
 #include <chrono>
 #include <vector>
-#include <algorithm>
 #include <ncurses.h>
+#include <utility>
 using namespace std;
 #endif // !define
 
@@ -18,146 +22,72 @@ int app_manager::generateY() {
 	return x;
 }
 
-int app_manager::generateTime() {
-	return rand() % 1000;
-}
-
-void app_manager::getArguments() {
-	bool flagVel = false;
-	bool flagLength = false;
-	bool flagEpilepsy = false;
-	bool flagFrequency = false;
-	winFunc functional;
-	echo();
-	
-	while (!flagVel) {
-		functional.cleanConsole();
-		cout << "Введите скорость 1-30 (символы в секунду) ";
-		int velocity;
-		try {
-			cin >> velocity;
-			if (cin.fail()) {
-				throw invalid_argument("Ошибка: некорректный ввод. Попробуйте ввести число.");
-			}
-			if (velocity > 0 && velocity <= 30) {
-				this->velocity = velocity;
-				flagVel = true;
-			}
-			else {
-				cout << "Ошибка: значение должно быть в диапазоне от 1 до 30.\n";
-			}
-		}
-		catch (const invalid_argument& e) {
-			cout << e.what() << endl;
-			cin.clear();
-			cin.ignore();
-		}
-	}
-	while (!flagLength) {
-		cout << "Введите длину 1-30 (символов) ";
-		int length;
-		try
-		{
-			cin >> length;
-			if (cin.fail()) {
-				throw invalid_argument("Ошибка: некорректный ввод. Попробуйте ввести число.");
-			}
-			if (length > 0 && length <= 30) {
-				this->length = length;
-				flagLength = true;
-			}
-			else {
-				cout << "Ошибка: значение должно быть в диапазоне от 1 до 30.\n";
-			}
-		}
-		catch (const invalid_argument& e)
-		{
-			cout << e.what() << endl;
-			cin.clear();
-			cin.ignore();
-		}
-	}
-	while (!flagFrequency) {
-		cout << "Введите частоту появления 1-30 (раз в секунду) ";
-		int frequency;
-		try
-		{
-			cin >> frequency;
-			if (cin.fail()) {
-				throw invalid_argument("Ошибка: некорректный ввод. Попробуйте ввести число.");
-			}
-			if (frequency > 0 && frequency <= 30) {
-				this->frequency = frequency;
-				flagFrequency = true;
-			}
-			else {
-				cout << "Ошибка: значение должно быть в диапазоне от 1 до 30.\n";
-			}
-		}
-		catch (const invalid_argument& e)
-		{
-			cout << e.what() << endl;
-			cin.clear();
-			cin.ignore();
-		}
-	}
-	while (!flagEpilepsy) {
-		cout << "Включить эпилепсию Y/N (Да/Нет) ";
-		char epilepsy;
-		try
-		{
-			cin >> epilepsy;
-			if (cin.fail()) {
-				throw invalid_argument("Ошибка: некорректный ввод. Попробуйте ввести символ.");
-			}
-			if (epilepsy == 'Y' || epilepsy == 'N') {
-				epilepsy == 'Y' ? this->epilepsy = true : this->epilepsy = false;
-				flagEpilepsy = true;
-			}
-			else {
-				cout << "Ошибка: допустимы только символы Y/N \n";
-			}
-		}
-		catch (const invalid_argument& e)
-		{
-			cout << e.what() << endl;
-			cin.clear();
-			cin.ignore();
-		}
-	}
-}
-
 void app_manager::startMove() {
-	vector<int> spawnTimes;
 	vector<myLine*> linesVect;
-	auto startT = chrono::steady_clock::now();
-	int currentSecond = 0;
+	vector<explosion> explosions;
+	auto windowStart = chrono::steady_clock::now();
+	vector<int> spawnOffsets = generateSpawnOffsets();
+	size_t nextSpawnIdx = 0;
+
+	auto spawnLine = [&](chrono::steady_clock::time_point spawnTime) {
+		myLine* line = new myLine(this->consoleWidth, generateY(), this->length, this->velocity, this->epilepsy, spawnTime);
+		linesVect.push_back(line);
+	};
 
 	while (true) {
-
 		auto currentT = chrono::steady_clock::now();
-		auto diff = chrono::duration_cast<chrono::milliseconds>(currentT - startT);
-		int newSecond = static_cast<int>(diff.count() / 1000);
-		if (newSecond > currentSecond) {
-			spawnTimes.clear();
-			for (int i = 0; i < this->frequency; i++) {
-				spawnTimes.push_back(rand() % 1000);
+		auto elapsedMs = chrono::duration_cast<chrono::milliseconds>(currentT - windowStart).count();
+
+		if (elapsedMs >= 1000) {
+			while (nextSpawnIdx < spawnOffsets.size()) {
+				spawnLine(currentT);
+				nextSpawnIdx++;
 			}
-			sort(spawnTimes.begin(), spawnTimes.end());
-			auto secondStartTime = startT + chrono::seconds(newSecond);
-			for (int i = 0; i < this->frequency; i++) {
-				chrono::steady_clock::time_point spawnTime = secondStartTime + chrono::milliseconds(spawnTimes[i]);
-				myLine* line = new myLine(this->consoleWidth, generateY(), this->length, this->velocity, this->epilepsy, spawnTime);
-				linesVect.push_back(line);
-			}
-			currentSecond = newSecond;
+			windowStart += chrono::milliseconds(1000);
+			spawnOffsets = generateSpawnOffsets();
+			nextSpawnIdx = 0;
+			elapsedMs = chrono::duration_cast<chrono::milliseconds>(currentT - windowStart).count();
 		}
-		bool flag = true;
+
+		while (nextSpawnIdx < spawnOffsets.size() && elapsedMs >= spawnOffsets[nextSpawnIdx]) {
+			spawnLine(currentT);
+			nextSpawnIdx++;
+			currentT = chrono::steady_clock::now();
+			elapsedMs = chrono::duration_cast<chrono::milliseconds>(currentT - windowStart).count();
+		}
+
+		currentT = chrono::steady_clock::now();
+
 		for (size_t i = 0; i < linesVect.size();) {
-			flag = linesVect[i]->moveLine(currentT);
-			if (flag == false) {
+			bool moved = false;
+			bool alive = linesVect[i]->moveLine(currentT, moved);
+
+			if (alive && moved) {
+				if ((rand() % 1000) < this->explosionChance) {
+					std::pair<int, int> head = linesVect[i]->getHeadPosition();
+					explosions.emplace_back(head.first, head.second, this->minRadius, this->maxRadius, this->consoleWidth - 1, this->consoleHeight - 1, currentT);
+					bool empty = linesVect[i]->shorten();
+					if (empty) {
+						delete linesVect[i];
+						linesVect.erase(linesVect.begin() + i);
+						continue;
+					}
+				}
+			}
+
+			if (!alive || linesVect[i]->isEmpty()) {
 				delete linesVect[i];
 				linesVect.erase(linesVect.begin() + i);
+			}
+			else {
+				i++;
+			}
+		}
+
+		for (size_t i = 0; i < explosions.size();) {
+			bool active = explosions[i].step(currentT);
+			if (!active && explosions[i].isFinished()) {
+				explosions.erase(explosions.begin() + i);
 			}
 			else {
 				i++;
@@ -166,43 +96,77 @@ void app_manager::startMove() {
 	}
 }
 
-app_manager::app_manager() {
-	setlocale(0, "");
-	winFunc functional;
-	getArguments();
-	functional.cleanConsole();
-	functional.changeCursor();
-	functional.setConsoleSize();
-	this->consoleHeight = functional.getCsHeight();
-	this->consoleWidth = functional.getCsWidth();
-	startMove();
+vector<int> app_manager::generateSpawnOffsets() const {
+	vector<int> offsets;
+	offsets.reserve(this->frequency);
+	for (int i = 0; i < this->frequency; ++i) {
+		offsets.push_back(rand() % 1000);
+	}
+	sort(offsets.begin(), offsets.end());
+	return offsets;
 }
 
-app_manager::app_manager(char* velocity, char* length, char* epilepsy, char* frequency) {
+app_manager::app_manager() {
 	setlocale(0, "");
-	char _epilepsy = epilepsy[0];
-	int _velocity = atoi(velocity);
-	int _length = atoi(length);
-	int _frequency = atoi(frequency);
-	this->velocity = _velocity;
-	this->length = _length;
-	this->frequency = _frequency;
-	this->epilepsy = (_epilepsy == 'Y');
+	input::RunParameters params = input::promptUserForParameters();
+	this->frequency = params.frequency;
+	this->velocity = params.velocity;
+	this->length = params.length;
+	this->epilepsy = params.epilepsy;
+	this->explosionChance = params.explosionChance;
+	this->minRadius = params.minRadius;
+	this->maxRadius = params.maxRadius;
+
 	winFunc functional;
+	initscr();
+	clear();
+	refresh();
+	functional.changeCursor();
 	functional.setConsoleSize();
 	this->consoleHeight = functional.getCsHeight();
 	this->consoleWidth = functional.getCsWidth();
-	try
-	{
-		if (_velocity > 30 || _velocity < 1 || _length < 1 || _length > 30 || (_epilepsy != 'Y' && _epilepsy != 'N') || _frequency < 1 || _frequency > 30) {
-			getArguments();
-		}
-	}
-	catch (const std::exception&)
-	{
-		getArguments();
-	}
-	functional.cleanConsole();
-	functional.changeCursor();
 	startMove();
+	endwin();
+}
+
+app_manager::app_manager(char* frequency, char* velocity, char* length, char* epilepsy, char* explosionChance, char* minRadius, char* maxRadius) {
+	setlocale(0, "");
+
+	input::RunParameters params;
+	string errorMessage;
+	vector<string> args = {
+		frequency ? string(frequency) : string(),
+		velocity ? string(velocity) : string(),
+		length ? string(length) : string(),
+		epilepsy ? string(epilepsy) : string(),
+		explosionChance ? string(explosionChance) : string(),
+		minRadius ? string(minRadius) : string(),
+		maxRadius ? string(maxRadius) : string()
+	};
+
+	if (!input::parseCommandLineParameters(args, params, errorMessage)) {
+		if (!errorMessage.empty()) {
+			cout << errorMessage << endl;
+		}
+		params = input::promptUserForParameters();
+	}
+
+	this->frequency = params.frequency;
+	this->velocity = params.velocity;
+	this->length = params.length;
+	this->epilepsy = params.epilepsy;
+	this->explosionChance = params.explosionChance;
+	this->minRadius = params.minRadius;
+	this->maxRadius = params.maxRadius;
+
+	winFunc functional;
+	initscr();
+    clear();
+    refresh();	
+	functional.changeCursor();
+	functional.setConsoleSize();
+	this->consoleHeight = functional.getCsHeight();
+	this->consoleWidth = functional.getCsWidth();
+	startMove();
+	endwin();
 }

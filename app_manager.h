@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 class app_manager
 {
 private:
@@ -9,12 +11,14 @@ private:
 	int velocity;
 	int frequency;
 	bool epilepsy;
+	int explosionChance;
+	int minRadius;
+	int maxRadius;
+
+	std::vector<int> generateSpawnOffsets() const;
 public:
-	void getArguments();
 	int generateY();
 	void startMove();
-	int generateTime();
-	app_manager(char* velocity, char* length, char* epilepsy, char* frequency);
+	app_manager(char* frequency, char* velocity, char* length, char* epilepsy, char* explosionChance, char* minRadius, char* maxRadius);
 	app_manager();
 };
-
