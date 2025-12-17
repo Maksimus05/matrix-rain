@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -Wall -Wextra -std=c++11
 LDFLAGS = -lncurses
-TARGET = lab3
+TARGET = lab4
 SOURCES = main.cpp app_manager.cpp myLine.cpp symbol.cpp winFunc.cpp input_utils.cpp explosion.cpp
 OBJECTS = $(SOURCES:.cpp=.o)
 

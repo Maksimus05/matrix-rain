@@ -11,7 +11,6 @@
 #include <stdlib.h>
 #include <time.h>
 #include <chrono>
-#include <vector>
 #include <ncurses.h>
 #include <utility>
 using namespace std;
@@ -23,15 +22,15 @@ int app_manager::generateY() {
 }
 
 void app_manager::startMove() {
-	vector<myLine*> linesVect;
-	vector<explosion> explosions;
+	LinkedList<myLine*> lines;
+	LinkedList<explosion> explosions;
 	auto windowStart = chrono::steady_clock::now();
-	vector<int> spawnOffsets = generateSpawnOffsets();
+	ArrayList<int> spawnOffsets = generateSpawnOffsets();
 	size_t nextSpawnIdx = 0;
 
 	auto spawnLine = [&](chrono::steady_clock::time_point spawnTime) {
 		myLine* line = new myLine(this->consoleWidth, generateY(), this->length, this->velocity, this->epilepsy, spawnTime);
-		linesVect.push_back(line);
+		lines.push_back(line);
 	};
 
 	while (true) {
@@ -58,47 +57,48 @@ void app_manager::startMove() {
 
 		currentT = chrono::steady_clock::now();
 
-		for (size_t i = 0; i < linesVect.size();) {
+		for (auto it = lines.begin(); it != lines.end();) {
+			myLine* line = *it;
 			bool moved = false;
-			bool alive = linesVect[i]->moveLine(currentT, moved);
+			bool alive = line->moveLine(currentT, moved);
 
 			if (alive && moved) {
 				if ((rand() % 1000) < this->explosionChance) {
-					std::pair<int, int> head = linesVect[i]->getHeadPosition();
-					explosions.emplace_back(head.first, head.second, this->minRadius, this->maxRadius, this->consoleWidth - 1, this->consoleHeight - 1, currentT);
-					bool empty = linesVect[i]->shorten();
+					std::pair<int, int> head = line->getHeadPosition();
+					explosions.push_back(explosion(head.first, head.second, this->minRadius, this->maxRadius, this->consoleWidth - 1, this->consoleHeight - 1, currentT));
+					bool empty = line->shorten();
 					if (empty) {
-						delete linesVect[i];
-						linesVect.erase(linesVect.begin() + i);
+						delete line;
+						it = lines.erase(it);
 						continue;
 					}
 				}
 			}
 
-			if (!alive || linesVect[i]->isEmpty()) {
-				delete linesVect[i];
-				linesVect.erase(linesVect.begin() + i);
+			if (!alive || line->isEmpty()) {
+				delete line;
+				it = lines.erase(it);
 			}
 			else {
-				i++;
+				++it;
 			}
 		}
 
-		for (size_t i = 0; i < explosions.size();) {
-			bool active = explosions[i].step(currentT);
-			if (!active && explosions[i].isFinished()) {
-				explosions.erase(explosions.begin() + i);
+		for (auto it = explosions.begin(); it != explosions.end();) {
+			bool active = (*it).step(currentT);
+			if (!active && (*it).isFinished()) {
+				it = explosions.erase(it);
 			}
 			else {
-				i++;
+				++it;
 			}
 		}
 	}
 }
 
-vector<int> app_manager::generateSpawnOffsets() const {
-	vector<int> offsets;
-	offsets.reserve(this->frequency);
+ArrayList<int> app_manager::generateSpawnOffsets() const {
+	ArrayList<int> offsets;
+	offsets.reserve(static_cast<std::size_t>(this->frequency));
 	for (int i = 0; i < this->frequency; ++i) {
 		offsets.push_back(rand() % 1000);
 	}

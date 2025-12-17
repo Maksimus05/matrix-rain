@@ -2,7 +2,7 @@
 
 #include <chrono>
 #include <utility>
-#include <vector>
+#include "ArrayList.h"
 
 class explosion {
 public:
@@ -20,9 +20,9 @@ private:
 	int maxY;
 	bool finished;
 	std::chrono::steady_clock::time_point lastUpdate;
-	std::vector<std::pair<int, int>> prevPoints;
+	ArrayList<std::pair<int, int>> prevPoints;
 
 	void clearPrevious();
 	void drawCurrent();
-	std::vector<std::pair<int, int>> ringPoints(int radius) const;
+	ArrayList<std::pair<int, int>> ringPoints(int radius) const;
 };

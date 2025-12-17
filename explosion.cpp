@@ -80,17 +80,17 @@ void explosion::drawCurrent() {
 	}
 }
 
-vector<pair<int, int>> explosion::ringPoints(int radius) const {
-	vector<pair<int, int>> pts;
-	pts.reserve(radius * 8);
+ArrayList<pair<int, int>> explosion::ringPoints(int radius) const {
+	ArrayList<pair<int, int>> pts;
+	pts.reserve(static_cast<std::size_t>(radius * 8));
 	for (int dx = -radius; dx <= radius; ++dx) {
 		int dy = radius - abs(dx);
 		int x1 = cx + dx;
 		int y1 = cy + dy;
 		int y2 = cy - dy;
-		pts.emplace_back(x1, y1);
+		pts.push_back({ x1, y1 });
 		if (dy != 0) {
-			pts.emplace_back(x1, y2);
+			pts.push_back({ x1, y2 });
 		}
 	}
 	return pts;

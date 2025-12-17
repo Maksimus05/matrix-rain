@@ -1,6 +1,7 @@
 #pragma once
 
-#include <vector>
+#include "ArrayList.h"
+#include "LinkedList.h"
 
 class app_manager
 {
@@ -15,7 +16,7 @@ private:
 	int minRadius;
 	int maxRadius;
 
-	std::vector<int> generateSpawnOffsets() const;
+	ArrayList<int> generateSpawnOffsets() const;
 public:
 	int generateY();
 	void startMove();
